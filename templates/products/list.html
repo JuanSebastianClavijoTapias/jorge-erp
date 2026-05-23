@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Productos — ERP Jorge{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Catálogo de Productos</h1>
+    <p class="page-header__sub">Inventario, fórmulas BOM y niveles de stock.</p>
+  </div>
+  <div class="page-header__right">
+    <a href="#" class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nuevo producto
+    </a>
+  </div>
+</div>
+
+<!-- ── KPI CARDS ─────────────────────────────────── -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Total productos</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ counts.total }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">en catálogo</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Materias primas</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ counts.raw }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--yellow">RAW</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Semielaborados</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+          <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ counts.intermediate }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--orange">INT</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Productos terminados</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ counts.finished }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--green">FIN</span></div>
+  </div>
+</div>
+
+<!-- ── PRODUCTS TABLE ─────────────────────────────── -->
+<div class="table-card">
+
+  <!-- Toolbar -->
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar por nombre o SKU..." oninput="filterProducts()">
+    </div>
+    <span class="table-toolbar__count">{{ products|length }} productos</span>
+    <div class="table-toolbar__spacer"></div>
+    <div class="table-toolbar__actions">
+      <select class="select-field" id="typeFilter" onchange="filterProducts()">
+        <option value="">Todos los tipos</option>
+        <option value="RAW">Materia prima</option>
+        <option value="INT">Semielaborado</option>
+        <option value="FIN">Terminado</option>
+      </select>
+      <button class="btn btn--secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Exportar
+      </button>
+    </div>
+  </div>
+
+  {% if products %}
+  <div style="overflow-x:auto;">
+    <table class="data-table" id="productsTable">
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Unidad</th>
+          <th>Costo</th>
+          <th>Precio</th>
+          <th>Stock disponible</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+        <tr data-type="{{ product.product_type }}" data-search="{{ product.sku|lower }} {{ product.name|lower }}">
+
+          <td>
+            <span style="font-family:var(--font-mono,monospace);font-size:0.8rem;color:var(--accent);">
+              {{ product.sku }}
+            </span>
+          </td>
+
+          <td>
+            <div class="td-primary">{{ product.name }}</div>
+            {% if product.description %}
+            <div class="td-secondary">{{ product.description|truncatechars:50 }}</div>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if product.product_type == 'RAW' %}
+              <span class="badge badge--yellow">Materia prima</span>
+            {% elif product.product_type == 'INT' %}
+              <span class="badge badge--orange">Semielaborado</span>
+            {% else %}
+              <span class="badge badge--green">Terminado</span>
+            {% endif %}
+          </td>
+
+          <td style="color:var(--text-secondary);">{{ product.get_uom_display }}</td>
+
+          <td style="color:var(--text-secondary);font-size:0.82rem;">
+            ${{ product.cost|floatformat:"2" }}
+          </td>
+
+          <td style="font-weight:500;color:var(--text-primary);">
+            ${{ product.price|floatformat:"2" }}
+          </td>
+
+          <td>
+            {% if product.stock %}
+              {% with avail=product.stock.quantity_available %}
+              <div style="min-width:110px;">
+                <div class="progress-bar">
+                  <div class="progress-bar__fill
+                    {% if avail <= 0 %}progress-bar__fill--red
+                    {% elif avail <= product.stock.safety_stock %}progress-bar__fill--yellow
+                    {% else %}progress-bar__fill--green{% endif %}"
+                    style="width:{% if product.stock.quantity_on_hand > 0 %}{% widthratio avail product.stock.quantity_on_hand 100 %}{% else %}0{% endif %}%">
+                  </div>
+                </div>
+                <span style="font-size:0.72rem;color:var(--text-muted);margin-top:3px;display:block;">
+                  {{ avail|floatformat:"2" }} {{ product.get_uom_display }}
+                  {% if avail <= 0 %}
+                    <span class="badge badge--red" style="margin-left:4px;">Sin stock</span>
+                  {% elif avail <= product.stock.safety_stock %}
+                    <span class="badge badge--yellow" style="margin-left:4px;">Stock bajo</span>
+                  {% endif %}
+                </span>
+              </div>
+              {% endwith %}
+            {% else %}
+              <span style="color:var(--text-muted);">Sin registro</span>
+            {% endif %}
+          </td>
+
+          <td>
+            <div class="table-actions">
+              <button class="table-action-btn" title="Ver detalle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="table-action-btn" title="Editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="table-pagination">
+    <span class="table-pagination__info">{{ products|length }} producto(s)</span>
+    <button class="page-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <button class="page-btn active">1</button>
+    <button class="page-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+    </svg>
+    <h3>Sin productos en catálogo</h3>
+    <p>Agrega el primer producto para comenzar a gestionar el inventario.</p>
+    <a href="#" class="btn btn--primary" style="margin-top:16px;">+ Nuevo producto</a>
+  </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterProducts() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const type   = document.getElementById('typeFilter').value;
+  document.querySelectorAll('#productsTable tbody tr').forEach(row => {
+    const matchSearch = !search || row.dataset.search.includes(search);
+    const matchType   = !type   || row.dataset.type === type;
+    row.style.display = (matchSearch && matchType) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

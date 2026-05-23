@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Órdenes de Producción — ERP Jorge{% endblock %}
+
+{% block content %}
+
+<!-- Page header -->
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Órdenes de Producción</h1>
+    <p class="page-header__sub">Gestión y seguimiento de órdenes de fabricación.</p>
+  </div>
+  <div class="page-header__right">
+    <a href="#" class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nueva orden
+    </a>
+  </div>
+</div>
+
+<!-- ── STATUS SUMMARY CARDS ───────────────────────── -->
+<div class="status-cards">
+  <div class="status-card status-card--blue">
+    <div class="status-card__label">Planificadas</div>
+    <div class="status-card__value">{{ counts.planned }}</div>
+    <div class="status-card__sub">Pendientes de inicio</div>
+  </div>
+  <div class="status-card status-card--orange">
+    <div class="status-card__label">En proceso</div>
+    <div class="status-card__value">{{ counts.running }}</div>
+    <div class="status-card__sub">Actualmente en producción</div>
+  </div>
+  <div class="status-card status-card--yellow">
+    <div class="status-card__label">Detenidas</div>
+    <div class="status-card__value">{{ counts.on_hold }}</div>
+    <div class="status-card__sub">Requieren atención</div>
+  </div>
+  <div class="status-card status-card--green">
+    <div class="status-card__label">Completadas</div>
+    <div class="status-card__value">{{ counts.finished }}</div>
+    <div class="status-card__sub">Finalizadas correctamente</div>
+  </div>
+</div>
+
+<!-- ── ORDERS TABLE ───────────────────────────────── -->
+<div class="table-card">
+
+  <!-- Toolbar -->
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar por número, producto..." oninput="filterTable()">
+    </div>
+    <span class="table-toolbar__count">{{ orders|length }} órdenes</span>
+    <div class="table-toolbar__spacer"></div>
+    <div class="table-toolbar__actions">
+      <select class="select-field" id="statusFilter" onchange="filterTable()">
+        <option value="">Todos los estados</option>
+        <option value="PLANNED">Planificadas</option>
+        <option value="RUNNING">En proceso</option>
+        <option value="HOLD">Detenidas</option>
+        <option value="FINISHED">Completadas</option>
+        <option value="CANCELLED">Canceladas</option>
+      </select>
+      <button class="btn btn--secondary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Exportar
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  {% if orders %}
+  <div style="overflow-x:auto;">
+    <table class="data-table" id="ordersTable">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>
+          <th>Nº Orden</th>
+          <th>Producto</th>
+          <th>Línea</th>
+          <th>Progreso</th>
+          <th>Fechas</th>
+          <th>Estado</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for order in orders %}
+        <tr data-status="{{ order.status }}" data-search="{{ order.order_number|lower }} {{ order.product.name|lower }} {{ order.product.sku|lower }}">
+          <td><input type="checkbox" class="row-check"></td>
+
+          <td>
+            <div class="td-primary">{{ order.order_number }}</div>
+          </td>
+
+          <td>
+            <div class="td-primary">{{ order.product.name }}</div>
+            <div class="td-secondary">SKU: {{ order.product.sku }}</div>
+          </td>
+
+          <td>
+            {% if order.production_line %}
+              <span class="badge badge--blue">{{ order.production_line.name }}</span>
+            {% else %}
+              <span style="color:var(--text-muted);">—</span>
+            {% endif %}
+          </td>
+
+          <td style="min-width:140px;">
+            <div class="progress-bar">
+              {% if order.quantity_to_produce > 0 %}
+              <div class="progress-bar__fill
+                {% if order.status == 'FINISHED' %}progress-bar__fill--green
+                {% elif order.status == 'HOLD' %}progress-bar__fill--yellow
+                {% elif order.status == 'CANCELLED' %}progress-bar__fill--red
+                {% endif %}"
+                style="width:{% widthratio order.quantity_produced order.quantity_to_produce 100 %}%">
+              </div>
+              {% endif %}
+            </div>
+            <span style="font-size:0.72rem;color:var(--text-muted);margin-top:4px;display:block;">
+              {{ order.quantity_produced|floatformat:"0" }} / {{ order.quantity_to_produce|floatformat:"0" }} {{ order.product.get_uom_display }}
+            </span>
+          </td>
+
+          <td>
+            <div style="font-size:0.78rem;color:var(--text-secondary);">
+              <div>▶ {{ order.planned_start|date:"d M Y" }}</div>
+              <div style="color:var(--text-muted);">◼ {{ order.planned_end|date:"d M Y" }}</div>
+            </div>
+          </td>
+
+          <td>
+            {% if order.status == 'PLANNED' %}
+              <span class="badge badge--gray">Planificada</span>
+            {% elif order.status == 'RUNNING' %}
+              <span class="badge badge--blue">En proceso</span>
+            {% elif order.status == 'HOLD' %}
+              <span class="badge badge--yellow">Detenida</span>
+            {% elif order.status == 'FINISHED' %}
+              <span class="badge badge--green">Completada</span>
+            {% elif order.status == 'CANCELLED' %}
+              <span class="badge badge--red">Cancelada</span>
+            {% endif %}
+          </td>
+
+          <td>
+            <div class="table-actions">
+              <button class="table-action-btn" title="Ver detalle">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+              <button class="table-action-btn" title="Editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+              <button class="table-action-btn" title="Más opciones">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="5" r="1" fill="currentColor"/>
+                  <circle cx="12" cy="12" r="1" fill="currentColor"/>
+                  <circle cx="12" cy="19" r="1" fill="currentColor"/>
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="table-pagination">
+    <span class="table-pagination__info">Mostrando {{ orders|length }} resultado(s)</span>
+    <button class="page-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="m15 18-6-6 6-6"/>
+      </svg>
+    </button>
+    <button class="page-btn active">1</button>
+    <button class="page-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="m9 18 6-6-6-6"/>
+      </svg>
+    </button>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+    </svg>
+    <h3>Sin órdenes de producción</h3>
+    <p>Crea la primera orden para comenzar a registrar la fabricación.</p>
+    <a href="#" class="btn btn--primary" style="margin-top:16px;">+ Nueva orden</a>
+  </div>
+  {% endif %}
+
+</div><!-- /table-card -->
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  document.querySelectorAll('#ordersTable tbody tr').forEach(row => {
+    const matchSearch = !search || row.dataset.search.includes(search);
+    const matchStatus = !status || row.dataset.status === status;
+    row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+  });
+}
+
+function toggleAll(master) {
+  document.querySelectorAll('.row-check').forEach(cb => cb.checked = master.checked);
+}
+</script>
+{% endblock %}
