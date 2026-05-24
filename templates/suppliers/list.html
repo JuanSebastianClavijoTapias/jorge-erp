@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Proveedores — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Proveedores</h1>
+    <p class="page-header__sub">Directorio de proveedores registrados.</p>
+  </div>
+  <div class="page-header__right">
+    <button class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nuevo proveedor
+    </button>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid mb-6" style="--kpi-cols:3;">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Total proveedores</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.total }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">registrados</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Activos</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.activos }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--green">En operación</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Inactivos</span>
+      <div class="kpi-card__icon kpi-card__icon--red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.inactivos }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--red">Desactivados</span></div>
+  </div>
+</div>
+
+<!-- Tabla proveedores -->
+<div class="table-card">
+  <div class="table-toolbar">
+    <form method="get" style="display:contents;">
+      <div class="table-toolbar__search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" name="q" value="{{ query }}" placeholder="Buscar proveedor..." onchange="this.form.submit()">
+      </div>
+      <div class="table-toolbar__spacer"></div>
+      <select name="categoria" class="select-field" onchange="this.form.submit()">
+        <option value="">Todas las categorías</option>
+        {% for val, label in categorias %}
+          <option value="{{ val }}" {% if categoria_sel == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <table class="data-table" id="provTable">
+    <thead>
+      <tr>
+        <th>Proveedor</th>
+        <th>NIT / RUC</th>
+        <th>Contacto</th>
+        <th>Teléfono</th>
+        <th>Categoría</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in proveedores %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:36px;height:36px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;color:#fff;flex-shrink:0;">
+              {{ p.nombre|slice:":2"|upper }}
+            </div>
+            <div>
+              <div class="td-primary">{{ p.nombre }}</div>
+              {% if p.email %}<div style="font-size:0.75rem;color:var(--text-muted);">{{ p.email }}</div>{% endif %}
+            </div>
+          </div>
+        </td>
+        <td style="font-family:monospace;font-size:0.82rem;color:var(--text-secondary);">{{ p.nit|default:"—" }}</td>
+        <td style="color:var(--text-secondary);font-size:0.85rem;">{{ p.contacto|default:"—" }}</td>
+        <td style="color:var(--text-secondary);font-size:0.85rem;">{{ p.telefono|default:"—" }}</td>
+        <td><span class="badge">{{ p.get_categoria_display }}</span></td>
+        <td>
+          {% if p.is_active %}
+            <span class="badge badge--green">Activo</span>
+          {% else %}
+            <span class="badge badge--red">Inactivo</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">
+        <div class="empty-state" style="padding:40px 20px;text-align:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               style="width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--text-muted);">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+          </svg>
+          <p style="color:var(--text-muted);">Sin proveedores registrados</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

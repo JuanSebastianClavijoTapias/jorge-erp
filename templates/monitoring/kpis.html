@@ -1,0 +1,354 @@
+{% extends "base.html" %}
+{% block title %}KPIs — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Panel de KPIs</h1>
+    <p class="page-header__sub">Indicadores clave de rendimiento de toda la operación.</p>
+  </div>
+  <div class="page-header__right">
+    <span class="live-dot">En vivo</span>
+    <select class="select-field">
+      <option>Hoy</option>
+      <option>Esta semana</option>
+      <option>Este mes</option>
+    </select>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  PRODUCCIÓN                                        -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="kpi-section-header">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+  </svg>
+  Producción
+</div>
+<div class="kpi-grid mb-6">
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Órdenes activas</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ prod.active_orders }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--blue">En proceso</span>
+      <span class="kpi-card__sub">de {{ prod.total_orders }} totales</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Unidades hoy</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ prod.units_today|default:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">unidades completadas</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tasa de defectos</span>
+      <div class="kpi-card__icon {% if prod.defect_rate > 5 %}kpi-card__icon--red{% else %}kpi-card__icon--green{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ prod.defect_rate|default:"0.0" }}<span>%</span></div>
+    <div class="kpi-card__bottom">
+      {% if prod.defect_rate > 5 %}<span class="badge badge--red">Alto</span>
+      {% else %}<span class="badge badge--green">Normal</span>{% endif %}
+      <span class="kpi-card__sub">de scrap hoy</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">OEE estimado</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ prod.oee|default:"—" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">disponibilidad × rendimiento × calidad</span></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  PERSONAL                                          -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="kpi-section-header">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  </svg>
+  Personal
+</div>
+<div class="kpi-grid mb-6">
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Operarios activos</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ hr.active_workers }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--green">En planta</span>
+      <span class="kpi-card__sub">de {{ hr.total_workers }} totales</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Eficiencia promedio</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ hr.avg_efficiency|floatformat:"1" }}<span>%</span></div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">últimos 30 días</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tasa defectos personal</span>
+      <div class="kpi-card__icon {% if hr.avg_defect_rate > 5 %}kpi-card__icon--red{% else %}kpi-card__icon--yellow{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ hr.avg_defect_rate|floatformat:"2" }}<span>%</span></div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">promedio operarios</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tareas completadas hoy</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 11 12 14 22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ hr.tasks_today }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">registros hoy</span></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  INVENTARIO                                        -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="kpi-section-header">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M5 8h14M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/>
+    <path d="M10 12h4"/>
+  </svg>
+  Inventario
+</div>
+<div class="kpi-grid mb-6">
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Valor total stock</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ inv.total_value|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">en {{ inv.total_items }} referencias</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Stock bajo mínimo</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ inv.low_stock }}</div>
+    <div class="kpi-card__bottom">
+      {% if inv.low_stock > 0 %}<span class="badge badge--yellow">Requieren acción</span>
+      {% else %}<span class="badge badge--green">Sin alertas</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Sin stock</span>
+      <div class="kpi-card__icon {% if inv.zero_stock > 0 %}kpi-card__icon--red{% else %}kpi-card__icon--green{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ inv.zero_stock }}</div>
+    <div class="kpi-card__bottom">
+      {% if inv.zero_stock > 0 %}<span class="badge badge--red">Sin unidades</span>
+      {% else %}<span class="badge badge--green">OK</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Unidades reservadas</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ inv.total_reserved|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">en órdenes activas</span></div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  FINANZAS                                          -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="kpi-section-header">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <line x1="12" y1="1" x2="12" y2="23"/>
+    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+  </svg>
+  Finanzas
+</div>
+<div class="kpi-grid mb-6">
+
+  <a href="{% url 'finance:overview' %}" class="kpi-card kpi-card--link">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Ingresos del mes</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">$0</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">Ver análisis →</span></div>
+  </a>
+
+  <a href="{% url 'finance:overview' %}" class="kpi-card kpi-card--link">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Costos operativos</span>
+      <div class="kpi-card__icon kpi-card__icon--red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+          <polyline points="17 18 23 18 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">$0</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">del mes</span></div>
+  </a>
+
+  <a href="{% url 'purchases:list' %}" class="kpi-card kpi-card--link">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Gastos pendientes</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">0</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">OC abiertas</span></div>
+  </a>
+
+  <a href="{% url 'sales:list' %}" class="kpi-card kpi-card--link">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Pedidos de venta</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
+          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">0</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">pendientes</span></div>
+  </a>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!--  GRÁFICA RESUMEN                                   -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="card">
+  <div class="card__header">
+    <div>
+      <div class="card__title">Producción — últimas 8 horas</div>
+      <div class="card__subtitle">Unidades completadas por hora</div>
+    </div>
+  </div>
+  <div class="chart-wrap" style="height:200px;">
+    <canvas id="kpiProdChart"></canvas>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('kpiProdChart'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_hours|safe }},
+    datasets: [{
+      label: 'Unidades producidas',
+      data: {{ chart_units|safe }},
+      backgroundColor: 'rgba(91,123,249,0.6)',
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#555570' }, grid: { color: '#252540' }, border: { display: false } },
+      y: { ticks: { color: '#555570' }, grid: { color: '#252540' }, border: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}Inventario — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Inventario</h1>
+    <p class="page-header__sub">Stock en almacén, movimientos y alertas de reabastecimiento.</p>
+  </div>
+  <div class="page-header__right">
+    <button class="btn btn--secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Exportar
+    </button>
+    <button class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Ajuste de stock
+    </button>
+  </div>
+</div>
+
+<!-- ── KPIs ─────────────────────────────────────────── -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Valor total inventario</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 8h14M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ stats.total_value|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">en {{ stats.total_items }} referencias</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Stock bajo mínimo</span>
+      <div class="kpi-card__icon kpi-card__icon--red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.low_stock }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--red">Requieren acción</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Sin stock</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.zero_stock }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--orange">Sin unidades</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Unidades reservadas</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.total_reserved|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">en órdenes activas</span></div>
+  </div>
+</div>
+
+<!-- ── ALERTAS ───────────────────────────────────────── -->
+{% if low_stock_items %}
+<div class="card mb-6" style="border-color: rgba(245,158,11,0.4);">
+  <div class="card__header">
+    <div>
+      <div class="card__title" style="color:var(--yellow);">
+        ⚠ Alertas de Stock Bajo
+      </div>
+      <div class="card__subtitle">Productos por debajo del stock de seguridad</div>
+    </div>
+    <span class="badge badge--yellow">{{ low_stock_items|length }} productos</span>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr><th>SKU</th><th>Producto</th><th>Disponible</th><th>Mínimo</th><th>Estado</th></tr>
+      </thead>
+      <tbody>
+        {% for item in low_stock_items %}
+        <tr>
+          <td><span style="font-family:monospace;color:var(--accent);font-size:0.8rem;">{{ item.product.sku }}</span></td>
+          <td class="td-primary">{{ item.product.name }}</td>
+          <td>{{ item.quantity_available|floatformat:"2" }} {{ item.product.get_uom_display }}</td>
+          <td style="color:var(--text-secondary);">{{ item.safety_stock|floatformat:"2" }}</td>
+          <td>
+            {% if item.quantity_available <= 0 %}
+              <span class="badge badge--red">Sin stock</span>
+            {% else %}
+              <span class="badge badge--yellow">Stock bajo</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- ── INVENTARIO COMPLETO ───────────────────────────── -->
+<div class="table-card">
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar producto..." oninput="filterTable()">
+    </div>
+    <span class="table-toolbar__count">{{ stocks|length }} items</span>
+    <div class="table-toolbar__spacer"></div>
+    <div class="table-toolbar__actions">
+      <select class="select-field" id="statusFilter" onchange="filterTable()">
+        <option value="">Todos</option>
+        <option value="ok">Stock OK</option>
+        <option value="low">Stock bajo</option>
+        <option value="zero">Sin stock</option>
+      </select>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table" id="inventoryTable">
+      <thead>
+        <tr>
+          <th>SKU</th><th>Producto</th><th>Tipo</th>
+          <th>En almacén</th><th>Reservado</th><th>Disponible</th>
+          <th>Ubicación</th><th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in stocks %}
+        {% with avail=s.quantity_available %}
+        <tr data-search="{{ s.product.sku|lower }} {{ s.product.name|lower }}"
+            data-status="{% if avail <= 0 %}zero{% elif avail <= s.safety_stock %}low{% else %}ok{% endif %}">
+          <td><span style="font-family:monospace;color:var(--accent);font-size:0.8rem;">{{ s.product.sku }}</span></td>
+          <td class="td-primary">{{ s.product.name }}</td>
+          <td>
+            {% if s.product.product_type == 'RAW' %}<span class="badge badge--yellow">RAW</span>
+            {% elif s.product.product_type == 'INT' %}<span class="badge badge--orange">INT</span>
+            {% else %}<span class="badge badge--green">FIN</span>{% endif %}
+          </td>
+          <td>{{ s.quantity_on_hand|floatformat:"2" }}</td>
+          <td style="color:var(--text-secondary);">{{ s.quantity_reserved|floatformat:"2" }}</td>
+          <td>
+            <div>{{ avail|floatformat:"2" }} {{ s.product.get_uom_display }}</div>
+            <div class="progress-bar" style="margin-top:4px;">
+              <div class="progress-bar__fill
+                {% if avail <= 0 %}progress-bar__fill--red
+                {% elif avail <= s.safety_stock %}progress-bar__fill--yellow
+                {% else %}progress-bar__fill--green{% endif %}"
+                style="width:{% if s.quantity_on_hand > 0 %}{% widthratio avail s.quantity_on_hand 100 %}{% else %}0{% endif %}%">
+              </div>
+            </div>
+          </td>
+          <td style="color:var(--text-muted);font-size:0.8rem;">{{ s.warehouse_location }}</td>
+          <td>
+            {% if avail <= 0 %}<span class="badge badge--red">Sin stock</span>
+            {% elif avail <= s.safety_stock %}<span class="badge badge--yellow">Stock bajo</span>
+            {% else %}<span class="badge badge--green">OK</span>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="8"><div class="empty-state" style="padding:40px 20px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px;height:40px;margin-bottom:12px;color:var(--text-muted);">
+            <path d="M5 8h14M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/>
+          </svg>
+          <p>Sin registros de inventario</p>
+        </div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value;
+  document.querySelectorAll('#inventoryTable tbody tr[data-search]').forEach(row => {
+    const matchSearch = !search || row.dataset.search.includes(search);
+    const matchStatus = !status || row.dataset.status === status;
+    row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

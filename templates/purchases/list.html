@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Gastos — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Gastos</h1>
+    <p class="page-header__sub">Registro y seguimiento de todos los gastos de la empresa.</p>
+  </div>
+  <div class="page-header__right">
+    <button class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Registrar gasto
+    </button>
+  </div>
+</div>
+
+<!-- KPIs -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Pendiente de pago</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ stats.pendiente_pago|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--yellow">Por pagar</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Gastado este mes</span>
+      <div class="kpi-card__icon kpi-card__icon--orange">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ stats.gasto_mes|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">este mes</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Total pagado</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ stats.total_pagado|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--green">Pagado</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Registros totales</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.total_gastos }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">gastos registrados</span></div>
+  </div>
+</div>
+
+<!-- Tabla de gastos -->
+<div class="table-card">
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar gasto o proveedor..." oninput="filterTable()">
+    </div>
+    <div class="table-toolbar__spacer"></div>
+    <form method="get" style="display:flex;gap:8px;align-items:center;">
+      <select name="categoria" class="select-field" onchange="this.form.submit()">
+        <option value="">Todas las categorías</option>
+        {% for val, label in categorias %}
+          <option value="{{ val }}" {% if categoria_sel == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <select name="estado" class="select-field" onchange="this.form.submit()">
+        <option value="">Todos los estados</option>
+        {% for val, label in estados %}
+          <option value="{{ val }}" {% if estado_sel == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <table class="data-table" id="gastosTable">
+    <thead>
+      <tr>
+        <th>Descripción</th>
+        <th>Categoría</th>
+        <th>Proveedor</th>
+        <th>Fecha</th>
+        <th>Monto</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for g in gastos %}
+      <tr data-search="{{ g.descripcion|lower }} {{ g.proveedor_nombre|lower }}">
+        <td class="td-primary">{{ g.descripcion }}</td>
+        <td><span class="badge">{{ g.get_categoria_display }}</span></td>
+        <td style="color:var(--text-secondary);font-size:0.85rem;">{{ g.proveedor_nombre|default:"—" }}</td>
+        <td style="color:var(--text-secondary);font-size:0.85rem;">{{ g.fecha|date:"d/m/Y" }}</td>
+        <td style="font-weight:600;">${{ g.monto|floatformat:"2" }}</td>
+        <td>
+          {% if g.estado == 'PEND' %}<span class="badge badge--yellow">Pendiente</span>
+          {% elif g.estado == 'PAID' %}<span class="badge badge--green">Pagado</span>
+          {% else %}<span class="badge badge--red">Cancelado</span>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">
+        <div class="empty-state" style="padding:40px 20px;text-align:center;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+               style="width:40px;height:40px;margin:0 auto 12px;display:block;color:var(--text-muted);">
+            <line x1="12" y1="1" x2="12" y2="23"/>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          <p style="color:var(--text-muted);">Sin gastos registrados</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+{% block extra_js %}
+<script>
+function filterTable() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#gastosTable tbody tr[data-search]').forEach(r => {
+    r.style.display = !s || r.dataset.search.includes(s) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

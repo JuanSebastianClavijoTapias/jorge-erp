@@ -1,7 +1,9 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 from .models import ProductionOrder
 
 
+@login_required
 def orders_list(request):
     orders = ProductionOrder.objects.select_related(
         'product', 'production_line'

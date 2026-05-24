@@ -1,7 +1,9 @@
 from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
 from .models import Product, InventoryStock
 
 
+@login_required
 def products_list(request):
     products = Product.objects.select_related('stock').order_by('product_type', 'name')
 

@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Finanzas — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Análisis Financiero</h1>
+    <p class="page-header__sub">Ingresos, costos, márgenes y flujo de caja del período.</p>
+  </div>
+  <div class="page-header__right">
+    <select class="select-field" id="periodoSelect" onchange="updatePeriod()">
+      <option value="month">Este mes</option>
+      <option value="quarter">Este trimestre</option>
+      <option value="year">Este año</option>
+    </select>
+    <button class="btn btn--secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Exportar
+    </button>
+  </div>
+</div>
+
+<!-- ── KPIs FINANCIEROS ─────────────────────────────── -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Ingresos del mes</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ financials.revenue|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--green">+{{ financials.revenue_growth }}%</span>
+      <span class="kpi-card__sub">vs mes anterior</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Costos operativos</span>
+      <div class="kpi-card__icon kpi-card__icon--red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/>
+          <polyline points="17 18 23 18 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ financials.costs|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--red">+{{ financials.costs_growth }}%</span>
+      <span class="kpi-card__sub">vs mes anterior</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Margen bruto</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ financials.margin }}%</div>
+    <div class="kpi-card__bottom">
+      <span class="kpi-card__sub">utilidad / ingresos</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Cuentas por cobrar</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+          <line x1="1" y1="10" x2="23" y2="10"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">${{ financials.receivables|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--yellow">{{ financials.overdue_count }} vencidas</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── GRÁFICAS ─────────────────────────────────────── -->
+<div class="grid-2 mb-6">
+  <!-- Ingresos vs Costos -->
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Ingresos vs Costos</div>
+        <div class="card__subtitle">Últimos 6 meses</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Distribución de costos -->
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Distribución de Costos</div>
+        <div class="card__subtitle">Por categoría</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="costChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── FLUJO DE CAJA ────────────────────────────────── -->
+<div class="card mb-6">
+  <div class="card__header">
+    <div>
+      <div class="card__title">Flujo de Caja</div>
+      <div class="card__subtitle">Entradas y salidas — últimas 8 semanas</div>
+    </div>
+    <span class="badge badge--green">Positivo</span>
+  </div>
+  <div class="chart-wrap" style="height:200px;">
+    <canvas id="cashflowChart"></canvas>
+  </div>
+</div>
+
+<!-- ── P&L RESUMEN ──────────────────────────────────── -->
+<div class="table-card">
+  <div class="table-toolbar">
+    <span style="font-weight:600;color:var(--text-primary);">Estado de Resultados</span>
+    <div class="table-toolbar__spacer"></div>
+    <span style="font-size:0.8rem;color:var(--text-muted);">Mayo 2026</span>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Concepto</th>
+        <th style="text-align:right;">Mes actual</th>
+        <th style="text-align:right;">Mes anterior</th>
+        <th style="text-align:right;">Variación</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in pl_rows %}
+      <tr>
+        <td>
+          {% if row.is_total %}
+            <strong style="color:var(--text-primary);">{{ row.label }}</strong>
+          {% elif row.is_section %}
+            <span style="color:var(--text-muted);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;">{{ row.label }}</span>
+          {% else %}
+            <span style="padding-left:16px;">{{ row.label }}</span>
+          {% endif %}
+        </td>
+        <td style="text-align:right;font-weight:{% if row.is_total %}600{% else %}400{% endif %};">
+          {% if row.current != None %}${{ row.current|floatformat:"0" }}{% endif %}
+        </td>
+        <td style="text-align:right;color:var(--text-secondary);">
+          {% if row.previous != None %}${{ row.previous|floatformat:"0" }}{% endif %}
+        </td>
+        <td style="text-align:right;">
+          {% if row.change != None %}
+            <span class="badge {% if row.change >= 0 %}badge--green{% else %}badge--red{% endif %}">
+              {% if row.change >= 0 %}+{% endif %}{{ row.change|floatformat:"1" }}%
+            </span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const months = {{ chart_months|safe }};
+const revenues = {{ chart_revenues|safe }};
+const costs = {{ chart_costs|safe }};
+const cashIn = {{ chart_cash_in|safe }};
+const cashOut = {{ chart_cash_out|safe }};
+
+// Revenue vs Costs
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      { label: 'Ingresos', data: revenues, backgroundColor: 'rgba(34,197,94,0.7)', borderRadius: 4 },
+      { label: 'Costos',   data: costs,    backgroundColor: 'rgba(239,68,68,0.6)',  borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#8888A8', font: { size: 11 } } } },
+    scales: {
+      x: { ticks: { color: '#555570' }, grid: { color: '#252540' } },
+      y: { ticks: { color: '#555570' }, grid: { color: '#252540' } }
+    }
+  }
+});
+
+// Cost distribution donut
+new Chart(document.getElementById('costChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Materia prima','Mano de obra','Logística','Overhead','Otros'],
+    datasets: [{ data: [42, 28, 12, 11, 7],
+      backgroundColor: ['#5B7BF9','#22C55E','#F59E0B','#F97316','#A855F7'],
+      borderWidth: 0, hoverOffset: 6 }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '65%',
+    plugins: { legend: { position: 'right', labels: { color: '#8888A8', font: { size: 11 }, boxWidth: 12 } } }
+  }
+});
+
+// Cash flow line
+new Chart(document.getElementById('cashflowChart'), {
+  type: 'line',
+  data: {
+    labels: {{ chart_weeks|safe }},
+    datasets: [
+      { label: 'Entradas', data: cashIn,  borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.1)', fill: true, tension: 0.4, pointRadius: 3 },
+      { label: 'Salidas',  data: cashOut, borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.1)',  fill: true, tension: 0.4, pointRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#8888A8', font: { size: 11 } } } },
+    scales: {
+      x: { ticks: { color: '#555570' }, grid: { color: '#252540' } },
+      y: { ticks: { color: '#555570' }, grid: { color: '#252540' } }
+    }
+  }
+});
+</script>
+{% endblock %}

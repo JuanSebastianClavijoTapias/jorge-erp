@@ -33,6 +33,13 @@ INSTALLED_APPS = [
     'products.apps.ProductsConfig',
     'production.apps.ProductionConfig',
     'monitoring.apps.MonitoringConfig',
+    'inventory.apps.InventoryConfig',
+    'finance.apps.FinanceConfig',
+    'purchases.apps.PurchasesConfig',
+    'suppliers.apps.SuppliersConfig',
+    'sales.apps.SalesConfig',
+    'hr.apps.HrConfig',
+    'reports.apps.ReportsConfig',
 ]
 
 MIDDLEWARE = [
@@ -110,6 +117,13 @@ STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ===========================================================================
+# Autenticación
+# ===========================================================================
+LOGIN_URL          = '/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/login/'
 
 # ===========================================================================
 # Caché — memoria local del proceso (sin dependencias externas)

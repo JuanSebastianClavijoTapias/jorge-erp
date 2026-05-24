@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% block title %}Rendimiento de Trabajadores — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Rendimiento de Trabajadores</h1>
+    <p class="page-header__sub">Eficiencia, defectos y producción por operario.</p>
+  </div>
+  <div class="page-header__right">
+    <span class="live-dot">En vivo</span>
+    <select class="select-field" id="periodoSelect" onchange="changePeriod()">
+      <option value="today">Hoy</option>
+      <option value="week">Esta semana</option>
+      <option value="month" selected>Este mes</option>
+    </select>
+  </div>
+</div>
+
+<!-- ── KPIs ─────────────────────────────────────────── -->
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Operarios activos</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.active_workers }}</div>
+    <div class="kpi-card__bottom">
+      <span class="badge badge--green">En planta</span>
+      <span class="kpi-card__sub">de {{ stats.total_workers }} totales</span>
+    </div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Eficiencia promedio</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.avg_efficiency|floatformat:"1" }}<span>%</span></div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">sobre todos los operarios</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Unidades producidas</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.total_produced|floatformat:"0" }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">unidades en el período</span></div>
+  </div>
+
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tasa de defectos</span>
+      <div class="kpi-card__icon {% if stats.global_defect_rate > 5 %}kpi-card__icon--red{% else %}kpi-card__icon--green{% endif %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.global_defect_rate|floatformat:"2" }}<span>%</span></div>
+    <div class="kpi-card__bottom">
+      {% if stats.global_defect_rate > 5 %}<span class="badge badge--red">Alto</span>
+      {% else %}<span class="badge badge--green">Normal</span>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ── GRÁFICAS ─────────────────────────────────────── -->
+<div class="grid-2 mb-6">
+
+  <!-- Top performers -->
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Top Eficiencia</div>
+        <div class="card__subtitle">Mejores operarios del período</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="efficiencyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Producción por operario -->
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <div class="card__title">Producción por operario</div>
+        <div class="card__subtitle">Unidades producidas</div>
+      </div>
+    </div>
+    <div class="chart-wrap" style="height:220px;">
+      <canvas id="productionChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- Defectos por operario -->
+<div class="card mb-6">
+  <div class="card__header">
+    <div>
+      <div class="card__title">Tasa de defectos por operario</div>
+      <div class="card__subtitle">Porcentaje de unidades defectuosas</div>
+    </div>
+  </div>
+  <div class="chart-wrap" style="height:180px;">
+    <canvas id="defectsChart"></canvas>
+  </div>
+</div>
+
+<!-- ── TABLA DETALLADA ───────────────────────────────── -->
+<div class="table-card">
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar operario..." oninput="filterTable()">
+    </div>
+    <span class="table-toolbar__count">{{ worker_data|length }} operarios</span>
+    <div class="table-toolbar__spacer"></div>
+    <select class="select-field" id="sortSelect" onchange="sortTable()">
+      <option value="efficiency">Ordenar por eficiencia</option>
+      <option value="produced">Ordenar por producción</option>
+      <option value="defects">Ordenar por defectos</option>
+    </select>
+  </div>
+
+  <table class="data-table" id="perfTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Operario</th>
+        <th>Código</th>
+        <th>Unidades producidas</th>
+        <th>Defectos</th>
+        <th>Tasa defectos</th>
+        <th>Eficiencia</th>
+        <th>Logs registrados</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for w in worker_data %}
+      <tr data-search="{{ w.name|lower }}" data-efficiency="{{ w.avg_efficiency }}" data-produced="{{ w.total_produced }}" data-defects="{{ w.defect_rate }}">
+        <td style="color:var(--text-muted);font-size:0.85rem;">{{ forloop.counter }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="worker-avatar">{{ w.initials }}</div>
+            <div>
+              <div class="td-primary">{{ w.name }}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted);">{{ w.role }}</div>
+            </div>
+          </div>
+        </td>
+        <td><span style="font-family:monospace;color:var(--accent);font-size:0.8rem;">{{ w.code|default:"—" }}</span></td>
+        <td>
+          <div>{{ w.total_produced|floatformat:"0" }} u</div>
+          <div class="progress-bar" style="width:120px;margin-top:4px;">
+            <div class="progress-bar__fill" style="width:{% widthratio w.total_produced stats.max_produced 100 %}%;"></div>
+          </div>
+        </td>
+        <td style="color:var(--text-secondary);">{{ w.total_defects|floatformat:"0" }} u</td>
+        <td>
+          <span class="badge {% if w.defect_rate > 5 %}badge--red{% elif w.defect_rate > 2 %}badge--yellow{% else %}badge--green{% endif %}">
+            {{ w.defect_rate|floatformat:"2" }}%
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="progress-bar" style="width:80px;">
+              <div class="progress-bar__fill
+                {% if w.avg_efficiency >= 90 %}progress-bar__fill--green
+                {% elif w.avg_efficiency >= 70 %}
+                {% else %}progress-bar__fill--red{% endif %}"
+                style="width:{{ w.avg_efficiency|floatformat:"0" }}%;max-width:100%;">
+              </div>
+            </div>
+            <span style="font-size:0.85rem;color:{% if w.avg_efficiency >= 90 %}var(--green){% elif w.avg_efficiency >= 70 %}var(--text-secondary){% else %}var(--red){% endif %};">
+              {{ w.avg_efficiency|floatformat:"1" }}%
+            </span>
+          </div>
+        </td>
+        <td style="color:var(--text-muted);">{{ w.log_count }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">
+        <div class="empty-state" style="padding:40px 20px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:40px;height:40px;margin-bottom:12px;color:var(--text-muted);">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          </svg>
+          <p>Sin registros de rendimiento en el período</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const workerNames = {{ chart_names|safe }};
+const effData     = {{ chart_efficiency|safe }};
+const prodData    = {{ chart_produced|safe }};
+const defData     = {{ chart_defects|safe }};
+
+const colors = ['#5B7BF9','#22C55E','#F59E0B','#F97316','#A855F7','#EF4444','#06B6D4','#84CC16'];
+
+// Eficiencia horizontal bar
+new Chart(document.getElementById('efficiencyChart'), {
+  type: 'bar',
+  data: {
+    labels: workerNames,
+    datasets: [{
+      label: 'Eficiencia %',
+      data: effData,
+      backgroundColor: effData.map(v => v >= 90 ? 'rgba(34,197,94,0.7)' : v >= 70 ? 'rgba(91,123,249,0.7)' : 'rgba(239,68,68,0.7)'),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#555570' }, grid: { color: '#252540' }, max: 100, border: { display: false } },
+      y: { ticks: { color: '#8888A8', font: { size: 11 } }, grid: { display: false }, border: { display: false } }
+    }
+  }
+});
+
+// Producción por operario
+new Chart(document.getElementById('productionChart'), {
+  type: 'bar',
+  data: {
+    labels: workerNames,
+    datasets: [{
+      label: 'Unidades',
+      data: prodData,
+      backgroundColor: colors,
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#555570', font: { size: 10 } }, grid: { color: '#252540' }, border: { display: false } },
+      y: { ticks: { color: '#555570' }, grid: { color: '#252540' }, border: { display: false } }
+    }
+  }
+});
+
+// Defectos por operario
+new Chart(document.getElementById('defectsChart'), {
+  type: 'bar',
+  data: {
+    labels: workerNames,
+    datasets: [{
+      label: 'Tasa defectos %',
+      data: defData,
+      backgroundColor: defData.map(v => v > 5 ? 'rgba(239,68,68,0.7)' : v > 2 ? 'rgba(245,158,11,0.7)' : 'rgba(34,197,94,0.5)'),
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#555570', font: { size: 10 } }, grid: { color: '#252540' }, border: { display: false } },
+      y: { ticks: { color: '#555570' }, grid: { color: '#252540' }, border: { display: false } }
+    }
+  }
+});
+
+function filterTable() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  document.querySelectorAll('#perfTable tbody tr[data-search]').forEach(r => {
+    r.style.display = !s || r.dataset.search.includes(s) ? '' : 'none';
+  });
+}
+
+function sortTable() {
+  const key = document.getElementById('sortSelect').value;
+  const tbody = document.querySelector('#perfTable tbody');
+  const rows = Array.from(tbody.querySelectorAll('tr[data-search]'));
+  rows.sort((a, b) => {
+    const av = parseFloat(a.dataset[key] || 0);
+    const bv = parseFloat(b.dataset[key] || 0);
+    return key === 'defects' ? av - bv : bv - av;
+  });
+  rows.forEach(r => tbody.appendChild(r));
+}
+</script>
+{% endblock %}

@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}RR.HH. — ERP Jorge{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div>
+    <h1 class="page-header__greeting">Recursos Humanos</h1>
+    <p class="page-header__sub">Empleados, asignaciones, rendimiento y horas trabajadas.</p>
+  </div>
+  <div class="page-header__right">
+    <button class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+      </svg>
+      Nuevo empleado
+    </button>
+  </div>
+</div>
+
+<div class="kpi-grid mb-6">
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Total empleados</span>
+      <div class="kpi-card__icon kpi-card__icon--blue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.total_workers }}</div>
+    <div class="kpi-card__bottom"><span class="badge badge--green">{{ stats.active_workers }} activos</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Eficiencia promedio</span>
+      <div class="kpi-card__icon kpi-card__icon--green">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.avg_efficiency|floatformat:"1" }}%</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">últimos 30 días</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tasa de defectos</span>
+      <div class="kpi-card__icon kpi-card__icon--red">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.avg_defect_rate|floatformat:"2" }}%</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">defectos / total producido</span></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Tareas completadas hoy</span>
+      <div class="kpi-card__icon kpi-card__icon--yellow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 11 12 14 22 4"/>
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+        </svg>
+      </div>
+    </div>
+    <div class="kpi-card__value">{{ stats.tasks_today }}</div>
+    <div class="kpi-card__bottom"><span class="kpi-card__sub">del total {{ stats.total_tasks_today }}</span></div>
+  </div>
+</div>
+
+<div class="table-card">
+  <div class="table-toolbar">
+    <div class="table-toolbar__search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Buscar empleado..." oninput="filterTable()">
+    </div>
+    <span class="table-toolbar__count">{{ workers|length }} empleados</span>
+    <div class="table-toolbar__spacer"></div>
+    <select class="select-field" id="roleFilter" onchange="filterTable()">
+      <option value="">Todos los roles</option>
+      <option value="WORKER">Operario</option>
+      <option value="SUPERVISOR">Supervisor</option>
+      <option value="MANAGER">Gerente</option>
+      <option value="ADMIN">Admin</option>
+    </select>
+  </div>
+  <table class="data-table" id="hrTable">
+    <thead>
+      <tr><th>Empleado</th><th>Código</th><th>Rol</th><th>Eficiencia</th><th>Defectos</th><th>Tareas total</th><th>Estado</th></tr>
+    </thead>
+    <tbody>
+      {% for w in workers %}
+      {% with wp=w.workerprofile %}
+      <tr data-search="{{ w.get_full_name|lower }} {{ w.username|lower }}" data-role="{{ w.role }}">
+        <td>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="worker-avatar">{{ w.first_name|first|upper }}{{ w.last_name|first|upper }}</div>
+            <div>
+              <div class="td-primary">{{ w.get_full_name|default:w.username }}</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">{{ w.email }}</div>
+            </div>
+          </div>
+        </td>
+        <td><span style="font-family:monospace;color:var(--accent);font-size:0.8rem;">{{ wp.worker_code|default:"—" }}</span></td>
+        <td>
+          {% if w.role == 'ADMIN' %}<span class="badge badge--red">Admin</span>
+          {% elif w.role == 'MANAGER' %}<span class="badge badge--blue">Gerente</span>
+          {% elif w.role == 'SUPERVISOR' %}<span class="badge badge--yellow">Supervisor</span>
+          {% else %}<span class="badge">Operario</span>{% endif %}
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="progress-bar" style="width:80px;">
+              <div class="progress-bar__fill" style="width:{{ wp.average_efficiency|floatformat:"0" }}%;"></div>
+            </div>
+            <span style="font-size:0.85rem;color:var(--text-secondary);">{{ wp.average_efficiency|floatformat:"1" }}%</span>
+          </div>
+        </td>
+        <td>
+          <span class="{% if wp.average_defect_rate > 5 %}badge badge--red{% elif wp.average_defect_rate > 2 %}badge badge--yellow{% else %}badge badge--green{% endif %}">
+            {{ wp.average_defect_rate|floatformat:"2" }}%
+          </span>
+        </td>
+        <td style="color:var(--text-secondary);">{{ wp.total_completed_tasks }}</td>
+        <td>
+          {% if wp.status == 'ACTIVE' %}<span class="badge badge--green">Activo</span>
+          {% elif wp.status == 'ON_BREAK' %}<span class="badge badge--yellow">Descanso</span>
+          {% else %}<span class="badge">Inactivo</span>{% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+      {% empty %}
+      <tr><td colspan="7">
+        <div class="empty-state" style="padding:40px 20px;">
+          <p>Sin empleados registrados</p>
+        </div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+function filterTable() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const r = document.getElementById('roleFilter').value;
+  document.querySelectorAll('#hrTable tbody tr[data-search]').forEach(row => {
+    row.style.display = (!s || row.dataset.search.includes(s)) && (!r || row.dataset.role === r) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

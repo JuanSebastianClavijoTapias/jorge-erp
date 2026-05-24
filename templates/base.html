@@ -3,7 +3,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>{% block title %}ERP Jorge{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/main.css' %}">
   {% block extra_head %}{% endblock %}
@@ -11,8 +11,18 @@
 <body>
 <div class="layout">
 
+  <!-- ── SIDEBAR OVERLAY (mobile) ─────────────────────── -->
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
   <!-- ── SIDEBAR ──────────────────────────────────────── -->
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <!-- Close button (mobile only) -->
+    <button class="sidebar__close" id="sidebarClose" onclick="closeSidebar()" aria-label="Cerrar menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="18" height="18">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+
     <!-- Logo -->
     <div class="sidebar__logo">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22">
@@ -22,7 +32,8 @@
     </div>
 
     <nav class="sidebar__nav">
-      <!-- Dashboard -->
+
+      <!-- ─ PRINCIPAL ──────────────────────────── -->
       <a href="{% url 'dashboard' %}"
          class="sidebar__link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"
          data-tip="Dashboard">
@@ -30,65 +41,144 @@
           <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
           <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
         </svg>
+        <span class="nav-label">Dashboard</span>
       </a>
 
-      <!-- Órdenes de producción -->
+      <a href="{% url 'kpis' %}"
+         class="sidebar__link {% if request.resolver_match.url_name == 'kpis' %}active{% endif %}"
+         data-tip="KPIs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+        <span class="nav-label">KPIs</span>
+      </a>
+
+      <div class="sidebar__sep"><span class="nav-label">Operaciones</span></div>
+
+      <!-- ─ OPERACIONES ────────────────────────── -->
       <a href="{% url 'production:orders_list' %}"
-         class="sidebar__link {% if 'production' in request.resolver_match.namespace %}active{% endif %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'production' %}active{% endif %}"
          data-tip="Producción">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 2L2 7l10 5 10-5-10-5z"/>
           <path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
         </svg>
+        <span class="nav-label">Producción</span>
       </a>
 
-      <!-- Productos -->
       <a href="{% url 'products:list' %}"
-         class="sidebar__link {% if 'products' in request.resolver_match.namespace %}active{% endif %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'products' %}active{% endif %}"
          data-tip="Productos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
         </svg>
+        <span class="nav-label">Productos</span>
       </a>
 
-      <!-- Trabajadores -->
-      <a href="#" class="sidebar__link" data-tip="Trabajadores">
+      <a href="{% url 'inventory:overview' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'inventory' %}active{% endif %}"
+         data-tip="Inventario">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M5 8h14M5 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm14 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/>
+          <path d="M10 12h4"/>
+        </svg>
+        <span class="nav-label">Inventario</span>
+      </a>
+
+      <a href="{% url 'purchases:list' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'purchases' %}active{% endif %}"
+         data-tip="Gastos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        <span class="nav-label">Gastos</span>
+      </a>
+
+      <a href="{% url 'suppliers:list' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'suppliers' %}active{% endif %}"
+         data-tip="Proveedores">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
           <circle cx="9" cy="7" r="4"/>
           <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
         </svg>
+        <span class="nav-label">Proveedores</span>
       </a>
 
-      <!-- Inventario -->
-      <a href="#" class="sidebar__link" data-tip="Inventario">
+      <a href="{% url 'sales:list' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'sales' %}active{% endif %}"
+         data-tip="Ventas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>
+          <circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/>
+          <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>
         </svg>
+        <span class="nav-label">Ventas</span>
       </a>
 
-      <!-- Reportes -->
-      <a href="#" class="sidebar__link" data-tip="Reportes">
+      <div class="sidebar__sep"><span class="nav-label">Administración</span></div>
+
+      <!-- ─ ADMINISTRACIÓN ─────────────────────── -->
+      <a href="{% url 'finance:overview' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'finance' %}active{% endif %}"
+         data-tip="Finanzas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+        <span class="nav-label">Finanzas</span>
+      </a>
+
+      <a href="{% url 'hr:overview' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'hr' and request.resolver_match.url_name == 'overview' %}active{% endif %}"
+         data-tip="RR.HH.">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span class="nav-label">RR.HH.</span>
+      </a>
+
+      <a href="{% url 'hr:performance' %}"
+         class="sidebar__link {% if request.resolver_match.url_name == 'performance' %}active{% endif %}"
+         data-tip="Rendimiento">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+          <polyline points="17 6 23 6 23 12"/>
+        </svg>
+        <span class="nav-label">Rendimiento</span>
+      </a>
+
+      <a href="{% url 'reports:overview' %}"
+         class="sidebar__link {% if request.resolver_match.namespace == 'reports' %}active{% endif %}"
+         data-tip="Reportes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
           <line x1="6" y1="20" x2="6" y2="14"/>
         </svg>
+        <span class="nav-label">Reportes</span>
       </a>
+
     </nav>
 
     <!-- Bottom actions -->
     <div class="sidebar__bottom">
+      <div class="sidebar__sep"><span class="nav-label">Sistema</span></div>
       <a href="#" class="sidebar__link" data-tip="Configuración">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="3"/>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
-          <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
+        <span class="nav-label">Configuración</span>
       </a>
       <a href="/admin/" class="sidebar__link" data-tip="Admin">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/>
         </svg>
+        <span class="nav-label">Admin</span>
       </a>
     </div>
   </aside>
@@ -98,6 +188,11 @@
 
     <!-- Topbar -->
     <header class="topbar">
+      <!-- Hamburger (mobile only) -->
+      <button class="hamburger" id="hamburgerBtn" onclick="openSidebar()" aria-label="Abrir menú">
+        <span></span><span></span><span></span>
+      </button>
+
       <div class="topbar__search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
@@ -126,9 +221,25 @@
             <path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
           </svg>
         </button>
-        <!-- Avatar -->
-        <div class="topbar__avatar" title="{{ request.user.get_full_name|default:request.user.username }}">
-          {{ request.user.get_full_name|default:request.user.username|slice:":2"|upper }}
+        <!-- Avatar + logout -->
+        <div class="topbar__user" id="userMenu" onclick="toggleUserMenu(event)">
+          <div class="topbar__avatar" title="{{ request.user.get_full_name|default:request.user.username }}">
+            {{ request.user.get_full_name|default:request.user.username|slice:":2"|upper }}
+          </div>
+          <div class="topbar__user-menu" id="userMenuDropdown">
+            <span class="topbar__username">{{ request.user.get_full_name|default:request.user.username }}</span>
+            <form method="post" action="{% url 'logout' %}" style="margin:0;">
+              {% csrf_token %}
+              <button type="submit" class="logout-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16 17 21 12 16 7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Salir
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     </header>
@@ -143,6 +254,37 @@
 
 <!-- Chart.js CDN -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+function openSidebar() {
+  document.getElementById('sidebar').classList.add('sidebar--open');
+  document.getElementById('sidebarOverlay').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('sidebar--open');
+  document.getElementById('sidebarOverlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+function toggleUserMenu(e) {
+  e.stopPropagation();
+  const menu = document.getElementById('userMenuDropdown');
+  menu.classList.toggle('open');
+}
+document.addEventListener('click', function() {
+  const menu = document.getElementById('userMenuDropdown');
+  if (menu) menu.classList.remove('open');
+});
+// Prevent pinch-zoom on iOS and Android
+document.addEventListener('touchstart', function(e) {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+var lastTouch = 0;
+document.addEventListener('touchend', function(e) {
+  var now = Date.now();
+  if (now - lastTouch < 300) e.preventDefault();
+  lastTouch = now;
+}, { passive: false });
+</script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>
